@@ -1,11 +1,11 @@
-import * as B from "./book.js?v=20261128-join-sections";
-import { UNCLASSIFIED } from "./chaya-book.js?v=20261128-join-sections";
-import { areaTitle, checksFor, compareScanBoxes, existingProposedType, pageCaption, typeLabel as words } from "./bookchecks.js?v=20261128-join-sections";
-import { hasTextInk } from "./local/ink-checks.js?v=20261128-join-sections";
-import { PageView } from "./pageimage.js?v=20261128-join-sections";
-import { boxRing } from "./ops.js?v=20261128-join-sections";
-import { h, PALETTE, lineHtml } from "./render.js?v=20261128-join-sections";
-import { cpLength, normalizeSpans } from "./inline.js?v=20261128-join-sections";
+import * as B from "./book.js?v=20261128-join-unsectioned";
+import { UNCLASSIFIED } from "./chaya-book.js?v=20261128-join-unsectioned";
+import { areaTitle, checksFor, compareScanBoxes, existingProposedType, pageCaption, typeLabel as words } from "./bookchecks.js?v=20261128-join-unsectioned";
+import { hasTextInk } from "./local/ink-checks.js?v=20261128-join-unsectioned";
+import { PageView } from "./pageimage.js?v=20261128-join-unsectioned";
+import { boxRing } from "./ops.js?v=20261128-join-unsectioned";
+import { h, PALETTE, lineHtml } from "./render.js?v=20261128-join-unsectioned";
+import { cpLength, normalizeSpans } from "./inline.js?v=20261128-join-unsectioned";
 
 const button = (title, action, attrs) => h("button", { type: "button", onclick: action, ...attrs }, title);
 const addressOf = (index, id) => `${index + 1}/${id}`;
@@ -63,7 +63,7 @@ class Outlines {
     const work = this.getWork();
     if (!work) return;
     if (!this.worker) {
-      this.worker = new Worker(new URL("./local/worker.js?v=20261128-join-sections", import.meta.url), { type: "module" });
+      this.worker = new Worker(new URL("./local/worker.js?v=20261128-join-unsectioned", import.meta.url), { type: "module" });
       this.worker.onmessage = event => this.finish(event.data);
       this.worker.onerror = () => { this.worker?.terminate(); this.worker = null; this.finish({ error: true }); };
     }
@@ -447,17 +447,19 @@ export class ScanView {
         id ? button("Deeper", () => this.edit(b => B.sectionDeeper(b, id)), { title: "Tab on the structure row" }) : null,
         id ? button("Up", () => this.edit(b => B.sectionUp(b, id))) : null,
         id ? button("Not a section start", () => this.edit(b => B.notSectionStart(b, id))) : null,
-        // Offered for a section that seems not to be one of its own: one going on from an earlier page, or not
-        // beginning with a heading.
-        id && (this.book.containers[id].open?.start || !this.book.types[B.sectionStart(this.book, id)?.type]?.heading) &&
-          B.previousSection(this.book, id) ? button("Join the section before", () => this.edit(b => B.joinPreviousSection(b, id)),
-          { title: "This section goes on from the one before it: make them one" }) : null));
+        // Offered for text in no section after a section, and for a section that seems not to be one of its own (one
+        // going on from an earlier page, or not beginning with a heading).
+        B.canJoinPrevious(this.book, address) ? button("Join the section before", () => this.edit(b => B.joinPreviousSection(b, id ?? address)),
+          { title: "This text goes on from the section before it: make it part of that section" }) : null));
     }
     if (id) fields.append(field("Section label", this.book.containers[id].label, (b, value) => B.setLabel(b, id, value)));
     fields.append(field("Unit number", unit.number, (b, value) => B.setNumber(b, address, value)),
       field("Unit label", unit.label, (b, value) => B.setLabel(b, address, value)),
       h("label", {}, h("input", { type: "checkbox", checked: !!region.continues, onchange: e => this.edit(b => B.setContinues(b, address, e.target.checked)) }),
-        " Continues on the next page"));
+        " Continues on the next page"),
+      // Marked as going on, but joined to nothing: its next piece was out of reach (another section, or not processed).
+      region.continues === "open" ? h("span", { class: "v1-note" }, "Not joined to a next piece. ",
+        button("Join", () => this.edit(b => B.setContinues(b, address, true)), { title: "Join this passage to the next piece of its type" })) : null);
     shell.append(fields);
     return h("div", {}, h("div", { class: "v1-tools v1-format" }, format("bold", "B", "Bold"),
       format("italic", "I", "Italic"), format("superscript", "x²", "Superscript"), format("subscript", "x₂", "Subscript"), note), shell);

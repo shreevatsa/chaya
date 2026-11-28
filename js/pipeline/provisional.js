@@ -1,5 +1,5 @@
-import { UNCLASSIFIED } from "../chaya-book.js?v=20261128-join-sections";
-import { selectPageRegions } from "./split.js?v=20261128-join-sections";
+import { UNCLASSIFIED } from "../chaya-book.js?v=20261128-join-unsectioned";
+import { selectPageRegions } from "./split.js?v=20261128-join-unsectioned";
 
 export function regionTypePaths(types) {
   const definitions = types.types, paths = new Map(), queue = [];

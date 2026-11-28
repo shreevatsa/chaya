@@ -169,3 +169,4 @@
 .v1-export-options { margin: 10px 0; }
 @media (max-width: 650px) { .v1-settings-fields { grid-template-columns: 1fr; } }
 .v1-card .v1-review { margin: 6px 0 8px; }
+.v1-note { color: var(--v1-muted); font-size: 13px; }

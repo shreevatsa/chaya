@@ -1,14 +1,14 @@
-import { bookCredentials } from "./book-credentials.js?v=20261128-join-sections";
-import { openExport } from "./book-export.js?v=20261128-join-sections";
-import { openSettings } from "./book-settings.js?v=20261128-join-sections";
-import { openProcess } from "./process-view.js?v=20261128-join-sections";
-import { h, cropInto } from "./render.js?v=20261128-join-sections";
-import * as B from "./book.js?v=20261128-join-sections";
-import { pageCaption } from "./bookchecks.js?v=20261128-join-sections";
-import { ScanView } from "./bookview.js?v=20261128-join-sections";
-import { browserBooks, openBook, importBook, downloadInput, fileStem, removeBook, OldBookError, PREVIOUS } from "./store.js?v=20261128-join-sections";
-import { bookHtml, bookToc, BOOK_CSS, wireBookView, safeId } from "./reader.js?v=20261128-join-sections";
-import { baseCss } from "./style.js?v=20261128-join-sections";
+import { bookCredentials } from "./book-credentials.js?v=20261128-join-unsectioned";
+import { openExport } from "./book-export.js?v=20261128-join-unsectioned";
+import { openSettings } from "./book-settings.js?v=20261128-join-unsectioned";
+import { openProcess } from "./process-view.js?v=20261128-join-unsectioned";
+import { h, cropInto } from "./render.js?v=20261128-join-unsectioned";
+import * as B from "./book.js?v=20261128-join-unsectioned";
+import { pageCaption } from "./bookchecks.js?v=20261128-join-unsectioned";
+import { ScanView } from "./bookview.js?v=20261128-join-unsectioned";
+import { browserBooks, openBook, importBook, downloadInput, fileStem, removeBook, OldBookError, PREVIOUS } from "./store.js?v=20261128-join-unsectioned";
+import { bookHtml, bookToc, BOOK_CSS, wireBookView, safeId } from "./reader.js?v=20261128-join-unsectioned";
+import { baseCss } from "./style.js?v=20261128-join-unsectioned";
 
 const app = document.querySelector("#app");
 let dialogSequence = 0;
@@ -102,7 +102,7 @@ class App {
       if (!books.length) list.append(h("p", { class: "v1-muted" }, "Open a PDF to start your library."));
     } catch (err) { list.replaceChildren(h("p", { class: "v1-error" }, err.message)); }
     try {
-      const response = await fetch(new URL("../examples.json?v=20261128-join-sections", import.meta.url));
+      const response = await fetch(new URL("../examples.json?v=20261128-join-unsectioned", import.meta.url));
       if (!response.ok) throw new Error();
       const books = await response.json();
       for (const book of books) {

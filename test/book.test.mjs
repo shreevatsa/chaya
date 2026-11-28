@@ -269,4 +269,15 @@ test("a passage goes on into a section found as going on from an earlier page: t
   const joined = B.joinPreviousSection(start, "c2");
   assert.deepEqual(B.regionAt(joined, "2/r1").in, ["c1"]);
   assert.throws(() => B.joinPreviousSection(start, "c1"), /no section before/);
+  // Page 2's text in no section at all (its section dissolved), and the box ticked before it could join.
+  let loose = B.notSectionStart(start, "c2");
+  loose = { ...loose, pages: loose.pages.with(0, { ...loose.pages[0], regions: loose.pages[0].regions.map(r => r.id === "r2" ? { ...r, continues: "open" } : r) }) };
+  assert.equal(B.regionAt(loose, "2/r1").in, undefined);
+  assert.equal(B.canJoinPrevious(loose, "2/r1"), true);
+  assert.equal(B.canJoinPrevious(loose, "1/r1"), false);
+  const rejoined = B.setContinues(loose, "1/r2", true);
+  assert.equal(B.regionAt(rejoined, "1/r2").continues, true);
+  assert.deepEqual(B.regionAt(rejoined, "2/r1").in, ["c1"]);
+  assert.deepEqual(B.regionAt(rejoined, "2/r2").in, ["c3"]);
+  assert.deepEqual(B.regionAt(B.joinPreviousSection(loose, "2/r1"), "2/r1").in, ["c1"]);
 });

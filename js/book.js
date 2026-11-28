@@ -1,6 +1,6 @@
 // Immutable edits to the stored book. Keep the previous book for undo.
-import { hasReadingContent, toPageDocs, UNCLASSIFIED } from "./chaya-book.js?v=20261128-join-sections";
-import { prepare } from "./reader.js?v=20261128-join-sections";
+import { hasReadingContent, toPageDocs, UNCLASSIFIED } from "./chaya-book.js?v=20261128-join-unsectioned";
+import { prepare } from "./reader.js?v=20261128-join-unsectioned";
 
 const pathOf = region => region.in ?? [];
 const startsWith = (path, prefix) => prefix.every((id, i) => path[i] === id);
@@ -289,10 +289,14 @@ export function setContinues(book, address, value) {
   // The passage goes on in a section that the structure found as going on from an earlier page: they are one section.
   if (value && !after) {
     const later = nextOfType(book, address), mine = pathOf(current), theirs = later && pathOf(regionAt(book, later));
-    const section = theirs?.at(-1);
+    const section = theirs?.at(-1), run = later && !theirs.length && mine.length && unsectionedRun(book, later);
     if (section && theirs.length === mine.length && startsWith(theirs, mine.slice(0, -1)) && book.containers?.[section]?.open?.start &&
         previousSection(book, section) === mine.at(-1)) {
       book = joinPreviousSection(book, section);
+      after = neighbor(book, address, 1);
+    } else if (run && JSON.stringify(run.path) === JSON.stringify(mine)) {
+      // Text in no section just after this one's section: it is the section's.
+      book = joinPreviousSection(book, later);
       after = neighbor(book, address, 1);
     }
   }
@@ -336,10 +340,41 @@ export function sectionStart(book, id) {
   return textRegions(book).find(({ region }) => pathOf(region).includes(id))?.region ?? null;
 }
 
+// The regions in no section around `address`, in its flow, and the sections of the region just before them: a run of
+// text that a section stopped short of (or that "Not a section start" left out of every section). Null when the region
+// is in a section, or when nothing in a section stands before the run.
+function unsectionedRun(book, address) {
+  const region = mustFind(book, address);
+  if (pathOf(region).length) return null;
+  const flow = flowOf(book, region), where = textRegions(book).filter(item => flowOf(book, item.region) === flow);
+  let first = where.findIndex(item => item.address === address), last = first;
+  if (first < 0) return null;
+  while (first > 0 && !pathOf(where[first - 1].region).length) first--;
+  while (last + 1 < where.length && !pathOf(where[last + 1].region).length) last++;
+  const before = first > 0 ? pathOf(where[first - 1].region) : [];
+  return before.length ? { run: where.slice(first, last + 1).map(item => item.address), path: before } : null;
+}
+
+// Whether "Join the section before" applies to the region at `address`: a run of regions in no section after one in a
+// section; or a section that goes on from an earlier page or does not begin with a heading, after another at its level.
+export function canJoinPrevious(book, address) {
+  const id = pathOf(mustFind(book, address)).at(-1);
+  if (!id) return Boolean(unsectionedRun(book, address));
+  return Boolean((book.containers[id].open?.start || !book.types[sectionStart(book, id)?.type]?.heading) && previousSection(book, id));
+}
+
 // Section `id` folded into the section before it at its level: its regions take that section's place in their paths,
 // and the section before keeps its label and number. So a passage can go on across a page where the structure found
-// a new section that is not one (a page's text taken for a section going on from an earlier page).
+// a new section that is not one (a page's text taken for a section going on from an earlier page). Given the address of
+// a region in no section, the run of such regions around it joins the sections of the region before it.
 export function joinPreviousSection(book, target) {
+  if (target.includes("/") && !pathOf(mustFind(book, target)).length) {
+    const found = unsectionedRun(book, target);
+    if (!found) throw new Error("There is no section before this text.");
+    const run = new Set(found.run);
+    return structure(preserveJoinTargets(book, mapRegions(book, (region, index) =>
+      run.has(`${index + 1}/${region.id}`) ? field(region, "in", [...found.path]) : region)));
+  }
   const id = containerId(book, target), into = previousSection(book, id);
   if (!into) throw new Error("There is no section before this one at its level.");
   const { [id]: gone, ...containers } = book.containers, kept = containers[into];

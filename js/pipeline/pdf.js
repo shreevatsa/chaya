@@ -9,8 +9,8 @@ let lib = null;
 
 async function pdfjs() {
   if (!lib) {
-    lib = await import(new URL("pdf.min.mjs?v=20261128-join-sections", VENDOR).href);
-    lib.GlobalWorkerOptions.workerSrc = new URL("pdf.worker.min.mjs?v=20261128-join-sections", VENDOR).href;
+    lib = await import(new URL("pdf.min.mjs?v=20261128-join-unsectioned", VENDOR).href);
+    lib.GlobalWorkerOptions.workerSrc = new URL("pdf.worker.min.mjs?v=20261128-join-unsectioned", VENDOR).href;
   }
   return lib;
 }

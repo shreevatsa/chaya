@@ -3,10 +3,10 @@
 // pieces for a list of boxes.
 //   postMessage({id, pid, url, boxes})  ->  {id, geometry, seconds} or {id, error}
 
-import { analyzePage } from "./ink.js?v=20261128-join-sections";
-import { regionsFromBoxes } from "./regions.js?v=20261128-join-sections";
-import { LINES, OWNERSHIP } from "./config.js?v=20261128-join-sections";
-import { lineBlocks } from "./blocks.js?v=20261128-join-sections";
+import { analyzePage } from "./ink.js?v=20261128-join-unsectioned";
+import { regionsFromBoxes } from "./regions.js?v=20261128-join-unsectioned";
+import { LINES, OWNERSHIP } from "./config.js?v=20261128-join-unsectioned";
+import { lineBlocks } from "./blocks.js?v=20261128-join-unsectioned";
 
 const cache = new Map();
 

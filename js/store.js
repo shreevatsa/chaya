@@ -1,6 +1,6 @@
-import { makeWorkZip, openWorkZip } from "./work-zip.js?v=20261128-join-sections";
-import { readBook, writeBook, sha256hex } from "./chayapdf.js?v=20261128-join-sections";
-import { drawnSize, openPdfData, pageInfo, spreadFold } from "./pipeline/pdf.js?v=20261128-join-sections";
+import { makeWorkZip, openWorkZip } from "./work-zip.js?v=20261128-join-unsectioned";
+import { readBook, writeBook, sha256hex } from "./chayapdf.js?v=20261128-join-unsectioned";
+import { drawnSize, openPdfData, pageInfo, spreadFold } from "./pipeline/pdf.js?v=20261128-join-unsectioned";
 
 export const PREVIOUS = "/scan-test/versions/0.4/";
 
