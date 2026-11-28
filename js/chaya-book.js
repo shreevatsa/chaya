@@ -1,5 +1,5 @@
 // Project the stored structure into the page-document interface used by the reader.
-import { boxRing } from "./ops.js?v=20261128-join-unsectioned";
+import { boxRing } from "./ops.js?v=20261128-no-null";
 
 export function effectiveEnd(line, type) {
   if (line.end != null) return line.end;

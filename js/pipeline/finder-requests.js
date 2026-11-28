@@ -1,5 +1,5 @@
-import { regionRequest } from "./steps.js?v=20261128-join-unsectioned";
-import { geminiReadingRequest } from "./readers.js?v=20261128-join-unsectioned";
+import { regionRequest } from "./steps.js?v=20261128-no-null";
+import { geminiReadingRequest } from "./readers.js?v=20261128-no-null";
 
 export function finderRequest(profile, prompt, schema, image) {
   if (profile.provider === "openai") return { ...regionRequest(prompt, schema, image),

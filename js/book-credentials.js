@@ -1,5 +1,5 @@
-import { CredentialChecks } from "./key-check.js?v=20261128-join-unsectioned";
-import { settings } from "./preferences.js?v=20261128-join-unsectioned";
+import { CredentialChecks } from "./key-check.js?v=20261128-no-null";
+import { settings } from "./preferences.js?v=20261128-no-null";
 
 export async function bookCredentials() {
   const keys = Object.fromEntries(await Promise.all(["openai", "gemini", "vision", "vision_auth", "vision_project"].map(async name =>

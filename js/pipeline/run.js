@@ -1,20 +1,20 @@
 // Region finding and reading retain their work records so retries can reuse them.
 
-import * as P from "./prompts.js?v=20261128-join-unsectioned";
-import * as S from "./steps.js?v=20261128-join-unsectioned";
-import * as I from "./images.js?v=20261128-join-unsectioned";
-import { readerById, readerOptions, usageCost, geminiReadingRequest } from "./readers.js?v=20261128-join-unsectioned";
-import * as Split from "./split.js?v=20261128-join-unsectioned";
-import { markersFromQuotes } from "../note-links.js?v=20261128-join-unsectioned";
-import { localReading, localLayout, localLines } from "./ocr.js?v=20261128-join-unsectioned";
-import { classifyBlocks } from "../local/blocks.js?v=20261128-join-unsectioned";
-import { finderById, finderPath } from "./finders.js?v=20261128-join-unsectioned";
-import { finderRequest } from "./finder-requests.js?v=20261128-join-unsectioned";
-import { planReading, combineReading, retainedParts, partTotals, readingFits, readingGeometry, sameReadingSource } from "./partial-reading.js?v=20261128-join-unsectioned";
-import { visionRequest, visionReading, visionCost, VISION_PARSE } from "./vision.js?v=20261128-join-unsectioned";
-import { bbox } from "../render.js?v=20261128-join-unsectioned";
-import { canonical } from "../ops.js?v=20261128-join-unsectioned";
-import { proposingPrompt, proposingSchema, scaleProposingRegions } from "./proposing-finder.js?v=20261128-join-unsectioned";
+import * as P from "./prompts.js?v=20261128-no-null";
+import * as S from "./steps.js?v=20261128-no-null";
+import * as I from "./images.js?v=20261128-no-null";
+import { readerById, readerOptions, usageCost, geminiReadingRequest } from "./readers.js?v=20261128-no-null";
+import * as Split from "./split.js?v=20261128-no-null";
+import { markersFromQuotes } from "../note-links.js?v=20261128-no-null";
+import { localReading, localLayout, localLines } from "./ocr.js?v=20261128-no-null";
+import { classifyBlocks } from "../local/blocks.js?v=20261128-no-null";
+import { finderById, finderPath } from "./finders.js?v=20261128-no-null";
+import { finderRequest } from "./finder-requests.js?v=20261128-no-null";
+import { planReading, combineReading, retainedParts, partTotals, readingFits, readingGeometry, sameReadingSource } from "./partial-reading.js?v=20261128-no-null";
+import { visionRequest, visionReading, visionCost, VISION_PARSE } from "./vision.js?v=20261128-no-null";
+import { bbox } from "../render.js?v=20261128-no-null";
+import { canonical } from "../ops.js?v=20261128-no-null";
+import { proposingPrompt, proposingSchema, scaleProposingRegions } from "./proposing-finder.js?v=20261128-no-null";
 
 export const REQUEST_TIMEOUT_MS = 75000;
 

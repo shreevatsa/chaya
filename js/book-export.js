@@ -1,8 +1,8 @@
-import { assemble } from "./book.js?v=20261128-join-unsectioned";
-import { bookDocument, bookText } from "./reader.js?v=20261128-join-unsectioned";
-import { verseExport } from "./verses.js?v=20261128-join-unsectioned";
-import { fileStem } from "./store.js?v=20261128-join-unsectioned";
-import { h } from "./render.js?v=20261128-join-unsectioned";
+import { assemble } from "./book.js?v=20261128-no-null";
+import { bookDocument, bookText } from "./reader.js?v=20261128-no-null";
+import { verseExport } from "./verses.js?v=20261128-no-null";
+import { fileStem } from "./store.js?v=20261128-no-null";
+import { h } from "./render.js?v=20261128-no-null";
 
 const text = (value, mime) => new Blob([value], { type: mime });
 const json = value => text(JSON.stringify(value, null, 2) + "\n", "application/json");
