@@ -1,14 +1,14 @@
-import * as B from "./book.js?v=20261128-no-null";
-import { finderTypeList, UNCLASSIFIED } from "./chaya-book.js?v=20261128-no-null";
-import { writeRegion } from "./chaya-materialize.js?v=20261128-no-null";
-import { findStructure, scanLabels } from "./book-structure.js?v=20261128-no-null";
-import { applyReading } from "./pipeline/apply.js?v=20261128-no-null";
-import { FINDERS, finderById, finderPath } from "./pipeline/finders.js?v=20261128-no-null";
-import { pageRange } from "./pipeline/pdf.js?v=20261128-no-null";
-import { provisionalDocument } from "./pipeline/provisional.js?v=20261128-no-null";
-import { READERS, readerById, readerOptions } from "./pipeline/readers.js?v=20261128-no-null";
-import { Maker, post } from "./pipeline/run.js?v=20261128-no-null";
-import { pageCost, RECIPE } from "./recipe.js?v=20261128-no-null";
+import * as B from "./book.js?v=20261128-note-lines";
+import { finderTypeList, UNCLASSIFIED } from "./chaya-book.js?v=20261128-note-lines";
+import { writeRegion } from "./chaya-materialize.js?v=20261128-note-lines";
+import { findStructure, scanLabels } from "./book-structure.js?v=20261128-note-lines";
+import { applyReading } from "./pipeline/apply.js?v=20261128-note-lines";
+import { FINDERS, finderById, finderPath } from "./pipeline/finders.js?v=20261128-note-lines";
+import { pageRange } from "./pipeline/pdf.js?v=20261128-note-lines";
+import { provisionalDocument } from "./pipeline/provisional.js?v=20261128-note-lines";
+import { READERS, readerById, readerOptions } from "./pipeline/readers.js?v=20261128-note-lines";
+import { Maker, post } from "./pipeline/run.js?v=20261128-note-lines";
+import { pageCost, RECIPE } from "./recipe.js?v=20261128-note-lines";
 
 export function processingChoices(book, calls = []) {
   const options = readerOptions({ ...RECIPE, ...book.reading }, book);
@@ -173,7 +173,7 @@ function outlineWorker(signal) {
     async run(pid, url, boxes) {
       signal.throwIfAborted();
       if (!worker) {
-        worker = new Worker(new URL("./local/worker.js?v=20261128-no-null", import.meta.url), { type: "module" });
+        worker = new Worker(new URL("./local/worker.js?v=20261128-note-lines", import.meta.url), { type: "module" });
         worker.onerror = () => {
           active?.reject(new Error("The outline worker failed."));
           active = null;

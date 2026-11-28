@@ -1,7 +1,7 @@
-import { h } from "./render.js?v=20261128-no-null";
-import { pageCaption } from "./bookchecks.js?v=20261128-no-null";
-import { pagesToProcess, processingChoices, processBook } from "./book-processing.js?v=20261128-no-null";
-import { dollars } from "./recipe.js?v=20261128-no-null";
+import { h } from "./render.js?v=20261128-note-lines";
+import { pageCaption } from "./bookchecks.js?v=20261128-note-lines";
+import { pagesToProcess, processingChoices, processBook } from "./book-processing.js?v=20261128-note-lines";
+import { dollars } from "./recipe.js?v=20261128-note-lines";
 
 const button = (text, attrs) => h("button", { type: "button", ...attrs }, text);
 const frame = () => new Promise(requestAnimationFrame);

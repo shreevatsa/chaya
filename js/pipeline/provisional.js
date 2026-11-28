@@ -1,5 +1,5 @@
-import { UNCLASSIFIED } from "../chaya-book.js?v=20261128-no-null";
-import { selectPageRegions } from "./split.js?v=20261128-no-null";
+import { UNCLASSIFIED } from "../chaya-book.js?v=20261128-note-lines";
+import { selectPageRegions } from "./split.js?v=20261128-note-lines";
 
 export function regionTypePaths(types) {
   const definitions = types.types, paths = new Map(), queue = [];

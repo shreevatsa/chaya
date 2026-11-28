@@ -1,6 +1,6 @@
-import { post } from "./pipeline/run.js?v=20261128-no-null";
-import { openaiText, geminiText } from "./pipeline/steps.js?v=20261128-no-null";
-import { h } from "./render.js?v=20261128-no-null";
+import { post } from "./pipeline/run.js?v=20261128-note-lines";
+import { openaiText, geminiText } from "./pipeline/steps.js?v=20261128-note-lines";
+import { h } from "./render.js?v=20261128-note-lines";
 
 // Generated blank PNG. Credential checks never contain a book page.
 const BLANK = "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAI0lEQVR4nGP8//8/AymAiSTVDKMaiANMRKqDg1ENxACSQwkAVW0DHeN02ZEAAAAASUVORK5CYII=";

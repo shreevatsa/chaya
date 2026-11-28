@@ -1,10 +1,10 @@
-import { assemble } from "./assemble.js?v=20261128-no-null";
-import { toPageDocs, UNCLASSIFIED } from "./chaya-book.js?v=20261128-no-null";
-import { collectTree, moveLinks, orderRegions, regionKey, writeRegion } from "./chaya-materialize.js?v=20261128-no-null";
-import { deriveStructure } from "./structure-rules.js?v=20261128-no-null";
-import { pageLabel } from "./pipeline/steps.js?v=20261128-no-null";
-import { regionTypePaths } from "./pipeline/provisional.js?v=20261128-no-null";
-import { printedNumber, sequenceFixes, toDev } from "./number-rules.js?v=20261128-no-null";
+import { assemble } from "./assemble.js?v=20261128-note-lines";
+import { toPageDocs, UNCLASSIFIED } from "./chaya-book.js?v=20261128-note-lines";
+import { collectTree, moveLinks, orderRegions, regionKey, writeRegion } from "./chaya-materialize.js?v=20261128-note-lines";
+import { deriveStructure } from "./structure-rules.js?v=20261128-note-lines";
+import { pageLabel } from "./pipeline/steps.js?v=20261128-note-lines";
+import { regionTypePaths } from "./pipeline/provisional.js?v=20261128-note-lines";
+import { printedNumber, sequenceFixes, toDev } from "./number-rules.js?v=20261128-note-lines";
 
 const cleanRegion = ({ in: path, direct, flow, number, label, continues, from_previous, links, ...region }) => ({
   ...region,

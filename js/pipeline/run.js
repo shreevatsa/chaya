@@ -1,20 +1,20 @@
 // Region finding and reading retain their work records so retries can reuse them.
 
-import * as P from "./prompts.js?v=20261128-no-null";
-import * as S from "./steps.js?v=20261128-no-null";
-import * as I from "./images.js?v=20261128-no-null";
-import { readerById, readerOptions, usageCost, geminiReadingRequest } from "./readers.js?v=20261128-no-null";
-import * as Split from "./split.js?v=20261128-no-null";
-import { markersFromQuotes } from "../note-links.js?v=20261128-no-null";
-import { localReading, localLayout, localLines } from "./ocr.js?v=20261128-no-null";
-import { classifyBlocks } from "../local/blocks.js?v=20261128-no-null";
-import { finderById, finderPath } from "./finders.js?v=20261128-no-null";
-import { finderRequest } from "./finder-requests.js?v=20261128-no-null";
-import { planReading, combineReading, retainedParts, partTotals, readingFits, readingGeometry, sameReadingSource } from "./partial-reading.js?v=20261128-no-null";
-import { visionRequest, visionReading, visionCost, VISION_PARSE } from "./vision.js?v=20261128-no-null";
-import { bbox } from "../render.js?v=20261128-no-null";
-import { canonical } from "../ops.js?v=20261128-no-null";
-import { proposingPrompt, proposingSchema, scaleProposingRegions } from "./proposing-finder.js?v=20261128-no-null";
+import * as P from "./prompts.js?v=20261128-note-lines";
+import * as S from "./steps.js?v=20261128-note-lines";
+import * as I from "./images.js?v=20261128-note-lines";
+import { readerById, readerOptions, usageCost, geminiReadingRequest } from "./readers.js?v=20261128-note-lines";
+import * as Split from "./split.js?v=20261128-note-lines";
+import { markersFromQuotes } from "../note-links.js?v=20261128-note-lines";
+import { localReading, localLayout, localLines } from "./ocr.js?v=20261128-note-lines";
+import { classifyBlocks } from "../local/blocks.js?v=20261128-note-lines";
+import { finderById, finderPath } from "./finders.js?v=20261128-note-lines";
+import { finderRequest } from "./finder-requests.js?v=20261128-note-lines";
+import { planReading, combineReading, retainedParts, partTotals, readingFits, readingGeometry, sameReadingSource } from "./partial-reading.js?v=20261128-note-lines";
+import { visionRequest, visionReading, visionCost, VISION_PARSE } from "./vision.js?v=20261128-note-lines";
+import { bbox } from "../render.js?v=20261128-note-lines";
+import { canonical } from "../ops.js?v=20261128-note-lines";
+import { proposingPrompt, proposingSchema, scaleProposingRegions } from "./proposing-finder.js?v=20261128-note-lines";
 
 export const REQUEST_TIMEOUT_MS = 75000;
 

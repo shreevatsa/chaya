@@ -1,6 +1,6 @@
-import { makeWorkZip, openWorkZip } from "./work-zip.js?v=20261128-no-null";
-import { readBook, writeBook, sha256hex } from "./chayapdf.js?v=20261128-no-null";
-import { drawnSize, openPdfData, pageInfo, spreadFold } from "./pipeline/pdf.js?v=20261128-no-null";
+import { makeWorkZip, openWorkZip } from "./work-zip.js?v=20261128-note-lines";
+import { readBook, writeBook, sha256hex } from "./chayapdf.js?v=20261128-note-lines";
+import { drawnSize, openPdfData, pageInfo, spreadFold } from "./pipeline/pdf.js?v=20261128-note-lines";
 
 export const PREVIOUS = "/scan-test/versions/0.4/";
 

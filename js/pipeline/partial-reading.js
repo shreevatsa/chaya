@@ -1,5 +1,5 @@
-import { canonical } from "../ops.js?v=20261128-no-null";
-import { selectPageRegions, checkReading } from "./split.js?v=20261128-no-null";
+import { canonical } from "../ops.js?v=20261128-note-lines";
+import { selectPageRegions, checkReading } from "./split.js?v=20261128-note-lines";
 
 export function regionGeometry(source) {
   return { id: source.rid, polygons: source.region.polygons,

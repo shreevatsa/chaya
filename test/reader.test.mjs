@@ -91,3 +91,16 @@ test("margin notes identify each of their own scan regions, including continuati
   assert.match(html, /class="sidenote"[^>]*><span class="r-note-piece" data-ref="scan-two#note-start">Start of the note\.<\/span> <span class="r-note-piece" data-ref="scan-three#note-end">End of the note\.<\/span>/);
   assert.match(html, /class="sidenote unlinked"[^>]*><span class="r-note-piece" data-ref="scan-three#unlinked">An unlinked note\.<\/span>/);
 });
+
+test("a note's lines are joined as the text's: a word broken at a line's hyphen is whole again", async () => {
+  const B = await import("../js/book.js");
+  const { bookHtml } = await import("../js/reader.js");
+  const book = { chaya: 1, title: "An invented paper", types: { paragraph: {}, footnote: { flow: "notes" } }, flows: { main: "Text", notes: "Notes" },
+    pages: [{ pdf_page: 1, regions: [
+      { id: "r1", type: "paragraph", box: [0.1, 0.1, 0.9, 0.2], lines: [{ text: "Some text", spans: [{ kind: "note_marker", start: 9, end: 9, marker: "1", to: "1/n1" }] }] },
+      { id: "n1", type: "footnote", box: [0.1, 0.8, 0.9, 0.9], lines: [{ text: "1. The number of offi-" }, { text: "cers was large." }] },
+    ] }] };
+  const text = bookHtml(B.assemble(book), { plain: true }).replace(/<[^>]+>/g, "");
+  assert.match(text, /number of officers was large/);
+  assert.doesNotMatch(text, /offi- cers/);
+});

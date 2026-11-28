@@ -1,6 +1,6 @@
 // Store geometry, transcription and structure from a page-document reading as Chaya v1.
-import { effectiveEnd } from "./chaya-book.js?v=20261128-no-null";
-import { bbox } from "./render.js?v=20261128-no-null";
+import { effectiveEnd } from "./chaya-book.js?v=20261128-note-lines";
+import { bbox } from "./render.js?v=20261128-note-lines";
 
 const pick = (object, keys) => Object.fromEntries(keys.filter(key => Object.hasOwn(object, key)).map(key => [key, object[key]]));
 const unitAttrs = unit => pick(unit, ["number", "label", "lang", "style", "open"]);

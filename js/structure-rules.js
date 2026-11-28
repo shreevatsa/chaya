@@ -1,9 +1,9 @@
-import { provisionalUnits, regionTypePaths } from "./pipeline/provisional.js?v=20261128-no-null";
-import { noteTypesOf, linkNotes } from "./note-links.js?v=20261128-no-null";
-import { sectionKeys, groupPage } from "./section-rules.js?v=20261128-no-null";
-import { groupVerses } from "./verse-group-rules.js?v=20261128-no-null";
-import { headingSections } from "./heading-rules.js?v=20261128-no-null";
-import { compileRules } from "./rules.js?v=20261128-no-null";
+import { provisionalUnits, regionTypePaths } from "./pipeline/provisional.js?v=20261128-note-lines";
+import { noteTypesOf, linkNotes } from "./note-links.js?v=20261128-note-lines";
+import { sectionKeys, groupPage } from "./section-rules.js?v=20261128-note-lines";
+import { groupVerses } from "./verse-group-rules.js?v=20261128-note-lines";
+import { headingSections } from "./heading-rules.js?v=20261128-note-lines";
+import { compileRules } from "./rules.js?v=20261128-note-lines";
 
 const ridOf = ref => ref.split("#").pop();
 const textOf = (doc, unit) => unit.children.filter(child => child.region)

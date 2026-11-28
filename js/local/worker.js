@@ -3,10 +3,10 @@
 // pieces for a list of boxes.
 //   postMessage({id, pid, url, boxes})  ->  {id, geometry, seconds} or {id, error}
 
-import { analyzePage } from "./ink.js?v=20261128-no-null";
-import { regionsFromBoxes } from "./regions.js?v=20261128-no-null";
-import { LINES, OWNERSHIP } from "./config.js?v=20261128-no-null";
-import { lineBlocks } from "./blocks.js?v=20261128-no-null";
+import { analyzePage } from "./ink.js?v=20261128-note-lines";
+import { regionsFromBoxes } from "./regions.js?v=20261128-note-lines";
+import { LINES, OWNERSHIP } from "./config.js?v=20261128-note-lines";
+import { lineBlocks } from "./blocks.js?v=20261128-note-lines";
 
 const cache = new Map();
 

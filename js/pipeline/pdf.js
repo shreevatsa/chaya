@@ -9,8 +9,8 @@ let lib = null;
 
 async function pdfjs() {
   if (!lib) {
-    lib = await import(new URL("pdf.min.mjs?v=20261128-no-null", VENDOR).href);
-    lib.GlobalWorkerOptions.workerSrc = new URL("pdf.worker.min.mjs?v=20261128-no-null", VENDOR).href;
+    lib = await import(new URL("pdf.min.mjs?v=20261128-note-lines", VENDOR).href);
+    lib.GlobalWorkerOptions.workerSrc = new URL("pdf.worker.min.mjs?v=20261128-note-lines", VENDOR).href;
   }
   return lib;
 }

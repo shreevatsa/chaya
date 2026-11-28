@@ -1,6 +1,6 @@
 // Reading requests and response checks.
-import { regionCaption } from "./prompts.js?v=20261128-no-null";
-import { parseLine } from "../inline.js?v=20261128-no-null";
+import { regionCaption } from "./prompts.js?v=20261128-note-lines";
+import { parseLine } from "../inline.js?v=20261128-note-lines";
 
 export const SPLIT_VERSION = "reading-and-structure-v1";
 

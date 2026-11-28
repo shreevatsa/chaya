@@ -4,11 +4,11 @@
 // their label; the printed page number is shown where each page starts.
 // In the app, a double-click previews the scan region for a passage or note.
 
-import { assemble } from "./assemble.js?v=20261128-no-null";
-import { cp } from "./inline.js?v=20261128-no-null";
-import { lineHtml, esc } from "./render.js?v=20261128-no-null";
-import { verseGroups } from "./verses.js?v=20261128-no-null";
-import { css, unitStyle, baseCss } from "./style.js?v=20261128-no-null";
+import { assemble } from "./assemble.js?v=20261128-note-lines";
+import { cp } from "./inline.js?v=20261128-note-lines";
+import { lineHtml, esc } from "./render.js?v=20261128-note-lines";
+import { verseGroups } from "./verses.js?v=20261128-note-lines";
+import { css, unitStyle, baseCss } from "./style.js?v=20261128-note-lines";
 
 // A line piece with something in it: an empty one adds nothing to a block's text, not even a space.
 const spoken = line => Boolean(line.text) || Boolean(line.spans?.length);
@@ -121,18 +121,28 @@ function tocTargets(P) {
 // The notes for the plain rendering: each note's text, and the notes no marker points to, by the page they start on.
 function plainNotes(P) {
   const { book, units, regions, markersOf } = P;
+  // A note's lines joined as the text's are (a word broken at a line's hyphen made whole again), across its pieces too.
   const text = uid => {
-    const out = [];
+    const pieces = [];
     const walk = unit => { for (const child of unit?.children || []) {
       if (child.unit) { walk(units[child.unit]); continue; }
       const region = regions[child.region]?.region;
-      if (!region) continue;
-      const lines = (region.lines || []).map(line => lineHtml(line.text || "",
-        (line.spans || []).filter(span => span.kind !== "note_marker"), () => ""));
-      out.push(`<span class="r-note-piece" data-ref="${esc(child.region)}">${lines.join(" ")}</span>`);
+      if (region) pieces.push({ ref: child.region, lines: (region.lines || []).filter(spoken) });
     } };
     walk(units[uid]);
-    return out.join(" ");
+    let out = "";
+    pieces.forEach(({ ref, lines }, p) => {
+      out += `<span class="r-note-piece" data-ref="${esc(ref)}">`;
+      lines.forEach((line, i) => {
+        const end = line.end || "space", last = p === pieces.length - 1 && i === lines.length - 1;
+        const shown = end === "hyphen" && !last ? dropHyphen(line) : line;
+        out += lineHtml(shown.text || "", (shown.spans || []).filter(span => span.kind !== "note_marker"), () => "");
+        if (i < lines.length - 1) out += SEP[end] ?? " ";
+      });
+      out += "</span>";
+      if (p < pieces.length - 1) out += SEP[lines.at(-1)?.end || "space"] ?? " ";
+    });
+    return out;
   };
   const unlinked = new Map();
   for (const [flow, tops] of Object.entries(book.flows)) {

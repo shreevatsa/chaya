@@ -1,6 +1,6 @@
-import { canonical } from "../ops.js?v=20261128-no-null";
-import { checkReading, selectPageRegions } from "./split.js?v=20261128-no-null";
-import { transcribedLines } from "./steps.js?v=20261128-no-null";
+import { canonical } from "../ops.js?v=20261128-note-lines";
+import { checkReading, selectPageRegions } from "./split.js?v=20261128-note-lines";
+import { transcribedLines } from "./steps.js?v=20261128-note-lines";
 
 const printedLines = new Set(["verse", "heading", "table", "formula"]);
 const prose = new Set(["paragraph", "note"]);
