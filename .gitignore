@@ -1,4 +1,5 @@
 node_modules/
+.wrangler/
 /index.html
 /main.js
 /main.js.map

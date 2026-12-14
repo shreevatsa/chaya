@@ -16,3 +16,7 @@ for PDF.js, JSZip, and optional AI services.
 
 The original OCR application before this integration is preserved on branch
 `v2024.04`, alongside the earlier stable versions listed at `/versions/`.
+
+An experimental successor, Chāyā v1, is served at https://chaya.shreevatsa.net/v1/ from [v1/](v1/README.md).
+It needs no build. Its history was imported from `webapp/` in
+[shreevatsa/scan-test](https://github.com/shreevatsa/scan-test), which keeps the OCR experiments and the format spec.
