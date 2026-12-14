@@ -1,5 +1,5 @@
 // The default recipe, its stage lines and the cost estimate before a run.
-// Run from the repository root:  node --test test/*.test.mjs
+// Run from the repository root:  node --test v1/test/*.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { RECIPE, MEASURED_PAGE_COST, pageCost, dollars } from "../js/recipe.js";

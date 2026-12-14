@@ -1,5 +1,5 @@
 // A book inside its PDF (js/chayapdf.js): written, read back, saved again without growing, the original
-// recovered exactly. Run from the repository root:  node --test test/*.test.mjs
+// recovered exactly. Run from the repository root:  node --test v1/test/*.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";

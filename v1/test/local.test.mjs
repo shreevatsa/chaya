@@ -1,6 +1,6 @@
 // The browser port of method 043's local step against the Python method: the page analysis, and the outlines and
 // line pieces recomputed from each region's model box, compared with those saved in the page documents.
-// Needs the lab (see lab.mjs) and its Python environment. Run from the repository root:  node --test test/local.test.mjs
+// Needs the lab (see lab.mjs) and its Python environment. Run from the repository root:  node --test v1/test/local.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";

@@ -1,5 +1,5 @@
 // A successful key check is kept across reloads as a digest of the key, and applies only while the key is the same.
-// Run from the repository root:  node --test test/*.test.mjs
+// Run from the repository root:  node --test v1/test/*.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { CredentialChecks } from "../js/key-check.js";

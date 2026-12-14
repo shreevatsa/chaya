@@ -1,5 +1,5 @@
 // The reader's HTML for a made-up book with a style sheet: rows side by side, styles as printed,
-// figures, and the standalone document. Run from the repository root:  node --test test/*.test.mjs
+// figures, and the standalone document. Run from the repository root:  node --test v1/test/*.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { assemble } from "../js/book.js";

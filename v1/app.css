@@ -102,3 +102,5 @@ g:hover > .pv-regbox, g.hl > .pv-regbox, g.sel > .pv-regbox { display: block; }
 .reader.printed .r-para, .reader.printed .r-verse, .reader.printed .r-note { margin: 0; }
 .reader.printed .r-figure figcaption { display: none; }
 .reader.printed .r-flow[data-flow="notes"] { margin-top: 3em; }
+
+.v1-experimental { border: 1px solid #d9a400; background: #fff7d6; color: #4a3b00; border-radius: 6px; padding: 0.5rem 0.75rem; }

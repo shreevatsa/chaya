@@ -77,6 +77,9 @@ class App {
     const examples = h("div", { class: "v1-examples" });
     app.replaceChildren(h("div", { class: "v1-library-inner" },
       h("h1", {}, "Chaya"), h("p", { class: "v1-library-subtitle" }, "Scanned books"),
+      h("p", { class: "v1-experimental" }, h("strong", {}, "Experimental."),
+        " This version is still changing. Use Export → Save .chaya.pdf to keep a copy of your work. The established editor is at ",
+        h("a", { href: "/" }, "the home page"), "."),
       h("div", { class: "v1-open" }, button("Open PDF…", () => file.click(), { class: "primary" }), file, form),
       status, h("section", {}, h("h2", {}, "Books in this browser"), list),
       h("section", {}, h("h2", {}, "Examples"), examples),
