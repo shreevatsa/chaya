@@ -65,6 +65,10 @@ The home screen lists:
 
 Opening a book from a URL downloads it with a progress indicator, stores it in the browser, and opens it. Opening the
 same example URL again reuses the stored copy instead of downloading again (unless it has been removed).
+`/v2/` remembers this in `localStorage` under the key `chaya-v2-opened`: a JSON object mapping each opened URL to the
+stored book's id (the id `?local=` takes), e.g. `{"https://…/kale-1913.chaya.pdf": "<id>"}`. A new reader should read
+and write that same key, so it and v2 share copies. If the id no longer opens (the book was removed), download again
+and overwrite the entry. `/v1/` keeps no such map and downloads a fresh copy each time.
 
 Errors (not a Chāyā file, an old pre-v1 file, a failed download) are shown plainly on the library screen.
 
