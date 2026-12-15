@@ -1,9 +1,9 @@
-// A PDF's pages as page images, with the bundled pdf.js (webapp/vendor/): a scanned page at 300 dpi, or at the scan's
+// A PDF's pages as page images, with the bundled pdf.js (/vendor/ at the site root): a scanned page at 300 dpi, or at the scan's
 // own resolution when that is lower; a digital page at 300 dpi (inputs/render_pages.py's rule, with its cap limited
 // to pages that are a scan, so that an ornament does not lower a digital page's resolution); white background, PNG.
 // Each page's make-up (its images and text layer) is recorded too.
 
-const VENDOR = new URL("../../vendor/pdfjs-6.5.438/", import.meta.url);
+const VENDOR = new URL("../../../vendor/pdfjs-6.5.438/", import.meta.url);
 export const PDFJS_VERSION = "6.5.438";
 let lib = null;
 

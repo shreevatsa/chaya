@@ -1,6 +1,6 @@
 // List the text in Chaya books that has no box on its scan.
 //
-//   node webapp/tools/unboxed.mjs BOOK.chaya.pdf … [BOOK.migration.json …]
+//   node v1/tools/unboxed.mjs BOOK.chaya.pdf … [BOOK.migration.json …]
 //
 // For a .chaya.pdf (or a chaya.json): each region with a reading and no usable box, and each line that a link names
 // on its own (an apparatus reading) with no box of its own. For a migration report: the areas the migration could

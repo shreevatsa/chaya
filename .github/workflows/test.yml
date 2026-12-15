@@ -1,0 +1,16 @@
+name: Test
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Frozen app versions are unchanged
+        run: node tools/frozen.mjs --check
+      - name: v1 tests
+        run: |
+          node --test $(find v1/test -maxdepth 1 -name '*.test.mjs' ! -name 'page-joins.test.mjs' | sort)
+          node --test v1/test/page-joins.test.mjs

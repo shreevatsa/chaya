@@ -1,5 +1,6 @@
 import { makeWorkZip, openWorkZip } from "./work-zip.js?v=20261128-note-lines";
 import { readBook, writeBook, sha256hex } from "./chayapdf.js?v=20261128-note-lines";
+import { writtenBy } from "./version.js?v=20261128-note-lines";
 import { drawnSize, openPdfData, pageInfo, spreadFold } from "./pipeline/pdf.js?v=20261128-note-lines";
 
 export const PREVIOUS = "/versions/0.4/";
@@ -221,7 +222,7 @@ class StoredBook {
 
   async export(book) {
     const original = new Uint8Array(await (await this.original()).arrayBuffer());
-    return new Blob([await writeBook(original, book)], { type: "application/pdf" });
+    return new Blob([await writeBook(original, { ...book, written_by: writtenBy() })], { type: "application/pdf" });
   }
 
   async close() {

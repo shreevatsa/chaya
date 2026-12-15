@@ -10,8 +10,8 @@ async function workerFor(languages, progress) {
     workerPromise = null;
   }
   if (!workerPromise) {
-    const { default: { createWorker } } = await import("../../vendor/tesseract-6.0.1/tesseract.esm.min.js?v=20261128-note-lines");
-    const base = new URL("../../vendor/tesseract-6.0.1/", import.meta.url).href;
+    const { default: { createWorker } } = await import("../../../vendor/tesseract-6.0.1/tesseract.esm.min.js?v=20261128-note-lines");
+    const base = new URL("../../../vendor/tesseract-6.0.1/", import.meta.url).href;
     workerLanguages = languages;
     workerPromise = createWorker(languages, 1, {
       workerPath: `${base}worker.min.js`, corePath: base, langPath: base,
