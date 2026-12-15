@@ -78,6 +78,13 @@ for (const arg of args) for await (const path of books(arg)) {
     if (book.chaya !== 1 || typeof book.title !== "string" || !Array.isArray(book.pages)) problems.push("not a valid Chaya 1 book");
     const unboxed = now.unboxedText?.(book) ?? [];
     if (unboxed.length) problems.push(`${unboxed.length} pieces of text with no box (node v1/tools/unboxed.mjs lists them)`);
+    // Text on the scans that never reaches the reading (regions in no flow, say): compare letters, ignoring spacing.
+    const letters = text => (text.match(/[\p{L}\p{M}\p{N}]/gu) ?? []).length;
+    const onScans = book.pages.reduce((n, page) => page.skip ? n : n + (page.regions ?? []).reduce((m, region) =>
+      region.ignored || book.types[region.type]?.ignored ? m : m + letters((region.lines ?? []).map(line => line.text ?? "").join(" ")), 0), 0);
+    const read = letters(after.text);
+    if (onScans > 1000 && read < 0.5 * onScans)
+      problems.push(`the reading shows only ${Math.round(100 * read / onScans)}% of the text on the scans (regions in no flow?)`);
     const base = baselineOf(book);
     summary += `; compared with ${base.dir ?? "nothing"} (${base.why})`;
     if (!base.dir) problems.push(base.why);
