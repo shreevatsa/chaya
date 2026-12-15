@@ -203,6 +203,14 @@ class Reader {
       if (el && !el.classList.contains("r-fig")) this.select(el.dataset.ref, "hover");
     }, { signal });
     this.text.addEventListener("click", event => {
+      // A link within the book (a verse's translation, a note, a contents entry): the scan follows to where it goes.
+      const link = event.target.closest('a[href^="#"]');
+      if (link) {
+        const target = this.text.querySelector(`[id="${CSS.escape(link.getAttribute("href").slice(1))}"]`);
+        const ref = target && this.refAt(target);
+        if (ref) setTimeout(() => { this.lockUntil = Date.now() + 1000; this.select(ref, "jump"); }, 0);
+        return;
+      }
       if (event.target.closest("a, button")) return;
       const el = event.target.closest("[data-ref]");
       if (!el) return;
@@ -286,6 +294,15 @@ class Reader {
     return region ? { index, page: this.book.pages[index], region, pageId } : null;
   }
 
+  // The first passage at or after an element (an anchor before a verse, a unit, a note).
+  refAt(el) {
+    if (el.matches("[data-ref]")) return el.dataset.ref;
+    const inside = el.querySelector("[data-ref]:not(.r-fig)");
+    if (inside) return inside.dataset.ref;
+    const all = [...this.text.querySelectorAll(TEXT_REFS)];
+    return all.find(item => el.compareDocumentPosition(item) & Node.DOCUMENT_POSITION_FOLLOWING)?.dataset.ref;
+  }
+
   // The passage at the reading line, a third of the way down the text.
   follow() {
     if (this.hovering && Date.now() - this.hovering < 400) return;
@@ -299,6 +316,7 @@ class Reader {
   }
 
   select(ref, how) {
+    if ((how === "hover" || how === "scroll") && Date.now() < (this.lockUntil ?? 0)) return;
     if (how === "hover") this.hovering = Date.now();
     if (this.editing) {
       if ((how === "click" || how === "jump") && ref !== this.editing) this.openEditor(ref);
@@ -316,7 +334,7 @@ class Reader {
   jumpTo(ref) {
     const el = [...this.text.querySelectorAll(`[data-ref="${CSS.escape(ref)}"]`)].find(item => item.getClientRects().length);
     if (!el) { this.status.textContent = "That box has no text in the reading (it may be left out)."; this.status.hidden = false; return; }
-    this.hovering = Date.now() + 600;
+    this.lockUntil = Date.now() + 1000;
     el.scrollIntoView({ block: "center", behavior: "smooth" });
     this.select(ref, "jump");
     el.classList.add("v2-flash");
