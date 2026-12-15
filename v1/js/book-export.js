@@ -3,6 +3,7 @@ import { bookDocument, bookText } from "./reader.js?v=20261128-note-lines";
 import { verseExport } from "./verses.js?v=20261128-note-lines";
 import { fileStem } from "./store.js?v=20261128-note-lines";
 import { h } from "./render.js?v=20261128-note-lines";
+import { unboxedText } from "./bookchecks.js?v=20261128-note-lines";
 
 const text = (value, mime) => new Blob([value], { type: mime });
 const json = value => text(JSON.stringify(value, null, 2) + "\n", "application/json");
@@ -64,5 +65,24 @@ export function openExport(app, download) {
   add("HTML", ".html", async () => text(await exportHtml(book, view, session), "text/html;charset=utf-8"));
   add("chaya.json", ".json", () => json(book), false, "chaya.json");
   if (verses.length) add("Verses JSON", "-verses.json", () => json({ format: "verses", book: { title: book.title, pdf: book.source ?? null }, verses }));
-  return app.dialog("Export", h("div", {}, buttons, status));
+  return app.dialog("Export", h("div", {}, unboxedWarning(book), buttons, status));
+}
+
+// Exports go ahead, but say first which text has no box to link it to its scan.
+export function unboxedSummary(book) {
+  const found = unboxedText(book);
+  if (!found.length) return null;
+  const regions = found.filter(item => item.kind === "nobox"), lines = found.filter(item => item.kind === "linebox");
+  const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  const parts = [];
+  if (regions.length) parts.push(`${count(regions.length, "region", "regions")} of text with no box on the scan`);
+  if (lines.length) parts.push(`${count(lines.reduce((n, item) => n + item.lines.length, 0), "linked line", "linked lines")} ` +
+    `with no box of ${lines.length === 1 ? "its" : "their"} own, cropped as the whole region`);
+  const first = found.slice(0, 5).map(item => item.address);
+  return `This book has ${parts.join(" and ")} (${first.join(", ")}${found.length > first.length ? ", …" : ""}).`;
+}
+
+function unboxedWarning(book) {
+  const summary = unboxedSummary(book);
+  return summary ? h("p", { class: "meta", role: "note" }, summary) : null;
 }

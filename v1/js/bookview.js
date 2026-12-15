@@ -1,11 +1,15 @@
 import * as B from "./book.js?v=20261128-note-lines";
 import { UNCLASSIFIED } from "./chaya-book.js?v=20261128-note-lines";
-import { areaTitle, checksFor, compareScanBoxes, existingProposedType, pageCaption, typeLabel as words } from "./bookchecks.js?v=20261128-note-lines";
+import { areaTitle, checksFor, compareScanBoxes, usableBox, existingProposedType, pageCaption, typeLabel as words } from "./bookchecks.js?v=20261128-note-lines";
 import { hasTextInk } from "./local/ink-checks.js?v=20261128-note-lines";
 import { PageView } from "./pageimage.js?v=20261128-note-lines";
 import { boxRing } from "./ops.js?v=20261128-note-lines";
 import { h, PALETTE, lineHtml } from "./render.js?v=20261128-note-lines";
 import { cpLength, normalizeSpans } from "./inline.js?v=20261128-note-lines";
+
+// A check on text with no usable box is marked along the top of its page.
+const NO_BOX = [0, 0, 1, 0.02];
+const placeOf = box => usableBox(box) ? box : NO_BOX;
 
 const button = (title, action, attrs) => h("button", { type: "button", onclick: action, ...attrs }, title);
 const addressOf = (index, id) => `${index + 1}/${id}`;
@@ -474,7 +478,7 @@ export class ScanView {
     const checks = [...this.dataChecks[index], ...(this.slots[index].ink ?? [])];
     if (checks.length < 2) return checks;
     const boxes = new Map((this.book.pages[index].regions ?? []).map(region => [addressOf(index, region.id), region.box]));
-    const box = check => check.box ?? boxes.get(check.address);
+    const box = check => check.box ?? (usableBox(boxes.get(check.address)) ? boxes.get(check.address) : NO_BOX);
     return checks.sort((a, b) => compareScanBoxes(box(a), box(b)));
   }
 
@@ -484,7 +488,7 @@ export class ScanView {
     const regionChecks = new Map();
     for (const item of checks) if (item.address && !regionChecks.has(item.address)) regionChecks.set(item.address, item);
     slot.view.setChecks([...regionChecks.values(), ...checks.filter(item => !item.address)].map(item => ({
-      key: checkKey(item), box: pixel(item.box ?? B.regionAt(this.book, item.address).box, slot.w, slot.h), title: item.title,
+      key: checkKey(item), box: pixel(item.box ?? placeOf(B.regionAt(this.book, item.address).box), slot.w, slot.h), title: item.title,
     })));
     for (const badge of slot.cards.querySelectorAll(".v1-mark"))
       badge.hidden = !regionChecks.has(badge.closest(".v1-card").dataset.address);
@@ -561,6 +565,11 @@ export class ScanView {
         this.edit(b => ({ ...B.setLine(b, address, check.line, line.text,
           line.spans.map((span, i) => i === check.span ? { ...span, to: target.value } : span)), structure_edited: true }));
       }));
+    } else if (check.kind === "nobox") {
+      slot.checkBox.append(h("p", {}, "Its text cannot be shown or cropped from the scan. Give it a box with Full page, or leave it out."));
+      actions.append(button("Full page", () => this.edit(b => B.resizeRegion(b, address, [0, 0, 1, 1]))), leaveOut());
+    } else if (check.kind === "linebox") {
+      slot.checkBox.append(h("p", {}, "A link names this line on its own, so its crop should be the line rather than the whole region. Restoring from saved work can bring back line boxes."));
     } else if (check.kind === "note") {
       actions.append(button("Find an unlinked marker", () => this.nextCheck("marker")));
     } else {
@@ -568,7 +577,7 @@ export class ScanView {
         this.edit(b => B.addRegion(b, slot.index, UNCLASSIFIED, orderedBox(check.box)));
       }));
     }
-    if (check.kind === "unread" || (check.kind === "type" && !region.lines?.length))
+    if (check.kind === "unread" || check.kind === "linebox" || (check.kind === "type" && !region.lines?.length))
       actions.append(button("Restore from saved work…", () => this.callbacks.process(slot.index, true)));
     slot.checkBox.append(actions);
   }

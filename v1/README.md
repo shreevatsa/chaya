@@ -17,8 +17,10 @@ Use **Export → Save .chaya.pdf** to keep a portable copy of the scan and edits
 - **Scans** is the editor. Select a box or its text to edit it. Cards follow the book’s saved order, with
   running headers and page numbers where they are printed. A drawn box goes in at its place on the page,
   inside the sections around it. **Next check** follows the positions on the scan. Checks flag unread or
-  uncertain text, type suggestions, unlinked notes, and likely lines outside the boxes; a check opens in its
-  region's card. **Use** applies an existing suggested type. **Keep** accepts the selected type and
+  uncertain text, type suggestions, unlinked notes, likely lines outside the boxes, text with no box on the scan,
+  and linked lines (apparatus readings) with no box of their own; a check opens in its region's card. Export
+  names the text with no box before any download, and `node webapp/tools/unboxed.mjs BOOK.chaya.pdf
+  [BOOK.migration.json]` lists it for whole books. **Use** applies an existing suggested type. **Keep** accepts the selected type and
   **Leave out** excludes an area from reading.
 - A selected card's **structure** row edits the sections by hand: **Start a section here**, **Deeper** and **Up**
   (Tab and Shift-Tab), **Not a section start** (its regions leave the section), and, for a section that does not
