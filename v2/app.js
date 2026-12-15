@@ -7,7 +7,9 @@
 import { h, cropInto } from "../v1/js/render.js?v=20261128-note-lines";
 import * as B from "../v1/js/book.js?v=20261128-note-lines";
 import { pageCaption } from "../v1/js/bookchecks.js?v=20261128-note-lines";
-import { browserBooks, openBook, importBook, downloadInput, removeBook } from "../v1/js/store.js?v=20261128-note-lines";
+import { browserBooks, openBook, importBook, downloadInput, removeBook, fileStem } from "../v1/js/store.js?v=20261128-note-lines";
+import { lineHtml } from "../v1/js/render.js?v=20261128-note-lines";
+import { cpLength, normalizeSpans } from "../v1/js/inline.js?v=20261128-note-lines";
 import { bookHtml, bookToc, BOOK_CSS, wireBookView } from "../v1/js/reader.js?v=20261128-note-lines";
 import { baseCss } from "../v1/js/style.js?v=20261128-note-lines";
 
@@ -21,6 +23,45 @@ const openedMap = () => { try { return JSON.parse(localStorage.getItem(OPENED)) 
 const remember = (url, id) => localStorage.setItem(OPENED, JSON.stringify({ ...openedMap(), [url]: id }));
 
 const TEXT_REFS = ".reader [data-ref]:not(.r-fig)";
+
+// A note marker inside an editable line: kept as an atom, so editing the text around it keeps it.
+function markerNode(marker) {
+  return h("span", { class: "v2-marker", contenteditable: "false", dataset: { sign: marker.marker, to: marker.to ?? "" },
+    title: marker.to ? `Note at ${marker.to}` : "Note marker" });
+}
+
+// An edited line's text and formatting (as v1's editor reads it).
+function readEditable(host) {
+  let text = "";
+  const spans = [];
+  const kinds = { B: "bold", STRONG: "bold", I: "italic", EM: "italic", U: "underline", SUP: "superscript", SUB: "subscript" };
+  function walk(node) {
+    if (node.nodeType === Node.TEXT_NODE) { text += node.data.replaceAll("\u00a0", " "); return; }
+    if (node.nodeType !== Node.ELEMENT_NODE) return;
+    const start = cpLength(text);
+    if (node.classList.contains("v2-marker")) {
+      spans.push({ kind: "note_marker", start, end: start, marker: node.dataset.sign, ...(node.dataset.to ? { to: node.dataset.to } : {}) });
+      return;
+    }
+    if (node.tagName === "BR") return;
+    for (const child of node.childNodes) walk(child);
+    const end = cpLength(text);
+    const kind = kinds[node.tagName] ?? node.dataset.kind ?? (node.classList.contains("sc") ? "small_caps" :
+      node.classList.contains("spc") ? "spaced" : undefined);
+    if (kind && end > start) spans.push({ kind, start, end });
+  }
+  for (const child of host.childNodes) walk(child);
+  return { text, spans: normalizeSpans(spans) };
+}
+
+// Whether the caret is on the first (or last) line of an editable box, so ↑ (or ↓) should leave it.
+function atEdge(host, top) {
+  const selection = getSelection();
+  if (!selection.rangeCount) return true;
+  const caret = selection.getRangeAt(0).getBoundingClientRect(), box = host.getBoundingClientRect();
+  if (!caret.height) return true;
+  return top ? caret.top - box.top < caret.height * 0.9 : box.bottom - caret.bottom < caret.height * 0.9;
+}
 
 class Reader {
   constructor() {
@@ -134,9 +175,11 @@ class Reader {
     this.scanView = h("div", { class: "v2-scan-view" }, this.pageBox);
     this.status = h("p", { class: "v2-scan-status meta" }, "Point at a passage to see its scan.");
     this.scan = h("aside", { class: "v2-scan", "aria-label": "Scan" },
-      h("div", { class: "v2-scan-bar" }, this.caption, this.kind, h("span", { class: "v2-grow" }), this.zoomButton,
+      h("div", { class: "v2-scan-bar" }, this.caption, this.kind, h("span", { class: "v2-grow" }),
+        this.fixButton = button("Fix", () => this.editing ? this.closeEditor() : this.openEditor(this.current), { title: "Fix this passage (E, or double-click it)" }),
+        this.zoomButton,
         button("×", () => app.classList.remove("scan-open"), { class: "v2-scan-close", "aria-label": "Hide scan" })),
-      this.status, this.scanView);
+      this.status, this.editorBox = h("div", { class: "v2-editor", hidden: true }), this.scanView);
     const header = h("header", { class: "v2-head" },
       h("a", { href: "./", class: "v2-home", "aria-label": "Library", onclick: event => {
         event.preventDefault(); history.pushState({}, "", "./"); this.library();
@@ -144,31 +187,33 @@ class Reader {
       button("Contents", () => this.text.querySelector(".bv-open")?.click()),
       h("strong", { class: "v2-title" }, this.book.title),
       h("span", { class: "v2-grow" }),
-      h("span", { class: "meta v2-hint" }, "J / K: next / previous passage · Z: zoom"),
+      h("span", { class: "meta v2-hint" }, "J / K: next / previous · E: fix · Z: zoom"),
+      this.saved = h("span", { class: "meta v2-saved" }, ""),
+      button("Save .chaya.pdf", () => this.download(), { title: "Download the book with your fixes" }),
       button("Scan", () => app.classList.toggle("scan-open"), { class: "v2-scan-toggle" }),
-      h("a", { href: `../v1/?local=${encodeURIComponent(session.id)}`, class: "v2-edit" }, "Edit in v1"));
+      h("a", { href: `../v1/?local=${encodeURIComponent(session.id)}`, class: "v2-edit", title: "Structure, processing and settings are still in v1" }, "Open in v1"));
+    this.undo = [];
     app.replaceChildren(header, h("div", { class: "v2-body" }, this.text, this.scan));
 
-    const view = B.assemble(this.book);
-    const printed = !!view.sheet;
-    const root = h("div", { class: "bookview" });
-    root.innerHTML = `${bookToc(view)}<article class="reader plain${printed ? " printed" : ""}">${bookHtml(view, { plain: true, printed })}</article>`;
-    if (printed) root.querySelector("article").style.cssText = baseCss(view.sheet);
-    this.text.append(root);
-    wireBookView(root, this.text, { signal });
-    this.figures(root, signal);
+    this.renderReader();
 
     // The scan follows the pointer over a passage, and the reading line while scrolling.
-    root.addEventListener("mouseover", event => {
-      const el = event.target.closest("[data-ref]");
+    this.text.addEventListener("mouseover", event => {
+      const el = event.target.closest?.(".reader [data-ref], .sidenote [data-ref]");
       if (el && !el.classList.contains("r-fig")) this.select(el.dataset.ref, "hover");
     }, { signal });
-    root.addEventListener("click", event => {
+    this.text.addEventListener("click", event => {
       if (event.target.closest("a, button")) return;
       const el = event.target.closest("[data-ref]");
       if (!el) return;
       this.select(el.dataset.ref, "click");
       if (matchMedia("(max-width: 820px)").matches) app.classList.add("scan-open");
+    }, { signal });
+    this.text.addEventListener("dblclick", event => {
+      const el = event.target.closest("[data-ref]");
+      if (!el || el.classList.contains("r-fig")) return;
+      getSelection()?.removeAllRanges();
+      this.openEditor(el.dataset.ref);
     }, { signal });
     let pending = false;
     this.text.addEventListener("scroll", () => {
@@ -178,13 +223,34 @@ class Reader {
     }, { passive: true, signal });
     this.svg.addEventListener("click", event => {
       const ref = event.target.closest("[data-ref]")?.dataset.ref;
-      if (ref) this.jumpTo(ref);
+      if (ref && !this.editing) this.jumpTo(ref);
     }, { signal });
     new ResizeObserver(() => { if (this.shown) this.placeBox(false); }).observe(this.scanView);
 
-    const start = at && root.querySelector(`[data-ref="${CSS.escape(at)}"]`);
+    const start = at && this.text.querySelector(`[data-ref="${CSS.escape(at)}"]`);
     if (start) { start.scrollIntoView({ block: "center" }); this.select(at, "jump"); }
     else this.follow();
+  }
+
+  // (Re)build the reading from the book, keeping `anchor` (a reference) where it was on screen.
+  renderReader(anchor) {
+    const before = anchor && this.text.querySelector(`[data-ref="${CSS.escape(anchor)}"]`)?.getBoundingClientRect().top;
+    this.readerJob?.abort();
+    const job = this.readerJob = new AbortController();
+    this.job.signal.addEventListener("abort", () => job.abort());
+    const view = B.assemble(this.book);
+    const printed = !!view.sheet;
+    const root = h("div", { class: "bookview" });
+    root.innerHTML = `${bookToc(view)}<article class="reader plain${printed ? " printed" : ""}">${bookHtml(view, { plain: true, printed })}</article>`;
+    if (printed) root.querySelector("article").style.cssText = baseCss(view.sheet);
+    this.text.replaceChildren(root);
+    wireBookView(root, this.text, { signal: job.signal });
+    this.figures(root, job.signal);
+    if (anchor) {
+      const el = this.text.querySelector(`[data-ref="${CSS.escape(anchor)}"]`);
+      if (el && before != null) this.text.scrollTop += el.getBoundingClientRect().top - before;
+      for (const item of this.text.querySelectorAll(`[data-ref="${CSS.escape(anchor)}"]`)) item.classList.add("v2-cur");
+    }
   }
 
   figures(root, signal) {
@@ -228,6 +294,10 @@ class Reader {
 
   select(ref, how) {
     if (how === "hover") this.hovering = Date.now();
+    if (this.editing) {
+      if ((how === "click" || how === "jump") && ref !== this.editing) this.openEditor(ref);
+      return;
+    }
     if (ref === this.current) return;
     const where = this.place(ref);
     if (!where) return;
@@ -255,8 +325,17 @@ class Reader {
   }
 
   key(event) {
-    if (!this.session || event.metaKey || event.ctrlKey || event.altKey || event.target.closest?.("input, textarea, [contenteditable]")) return;
-    if (event.key === "j") this.step(1);
+    if (!this.session) return;
+    if ((event.key === "z" || event.key === "Z") && (event.metaKey || event.ctrlKey) && !event.shiftKey) {
+      if (event.target.closest?.("[contenteditable]")) return;
+      event.preventDefault();
+      this.undoLast();
+      return;
+    }
+    if (event.key === "Escape" && this.editing) { event.preventDefault(); this.closeEditor(); return; }
+    if (!this.session || event.metaKey || event.ctrlKey || event.altKey || event.target.closest?.("input, textarea, select, [contenteditable]")) return;
+    if (event.key === "e") this.openEditor(this.current);
+    else if (event.key === "j") this.step(1);
     else if (event.key === "k") this.step(-1);
     else if (event.key === "z") this.toggleZoom();
     else return;
@@ -267,6 +346,155 @@ class Reader {
     this.zoom = !this.zoom;
     this.zoomButton.setAttribute("aria-pressed", String(this.zoom));
     if (this.shown) this.placeBox(true);
+  }
+
+  // ---- Fixing a passage in place ------------------------------------------------------------------------------------
+  // The scan pane shows the passage's lines, each under its own image from the scan. Edits save as you type; the
+  // reading is rebuilt when you close the editor (Done, Escape, or by fixing another passage).
+
+  addressOf(where) { return `${where.index + 1}/${where.region.id}`; }
+
+  async openEditor(ref) {
+    const where = this.place(ref);
+    if (!where) return;
+    if (this.editing && this.editing !== ref) this.finishEditing();
+    this.select(ref, "edit-open");
+    this.editing = ref;
+    this.current = ref;
+    this.showScan(where);
+    for (const el of this.text.querySelectorAll(".v2-cur")) el.classList.remove("v2-cur");
+    for (const el of this.text.querySelectorAll(`[data-ref="${CSS.escape(ref)}"]`)) el.classList.add("v2-cur");
+    app.classList.add("editing", "scan-open");
+    this.fixButton.textContent = "Done";
+    this.buildEditor(where);
+  }
+
+  buildEditor(where) {
+    const { region } = where, address = this.addressOf(where);
+    const types = Object.keys(this.book.types ?? {});
+    const select = h("select", { "aria-label": "Type", onchange: () => this.change(book => B.retypeRegion(book, address, select.value)) },
+      ...[...types, ...(types.includes(region.type) ? [] : [region.type])].map(type => h("option", { value: type }, type.replaceAll("_", " "))));
+    select.value = region.type;
+    const rows = (region.lines ?? []).map((line, index) => {
+      const crop = h("div", { class: "v2-line-crop" });
+      const text = h("div", { class: "v2-line-text", contenteditable: "true",
+        spellcheck: "false", lang: this.book.types?.[region.type]?.lang ?? "", dataset: { line: index },
+        "data-placeholder": "not read yet",
+        onfocus: () => this.markLine(where, index),
+        oninput: event => { if (!event.isComposing) this.commitLine(text, address, index); },
+        oncompositionend: () => this.commitLine(text, address, index),
+        onpaste: event => {
+          event.preventDefault();
+          document.execCommand("insertText", false, event.clipboardData.getData("text/plain").replace(/[\r\n]+/g, " "));
+        },
+        onkeydown: event => {
+          if (event.isComposing) return;
+          const go = delta => { event.preventDefault(); this.editorBox.querySelector(`[data-line="${index + delta}"]`)?.focus(); };
+          if (event.key === "Enter" || (event.key === "ArrowDown" && atEdge(text, false))) go(1);
+          else if (event.key === "ArrowUp" && atEdge(text, true)) go(-1);
+        } });
+      text.innerHTML = line.text == null ? "" : lineHtml(line.text, line.spans ?? [], marker => markerNode(marker).outerHTML);
+      if (line.box) this.pageImage(where.index, this.job.signal).then(image => {
+        const box = line.box.map((n, i) => n * (i % 2 ? image.height : image.width));
+        const pad = image.height * 0.004;
+        cropInto(crop, image.url, image, [box[0] - pad, box[1] - pad, box[2] + pad, box[3] + pad], this.editorBox.clientWidth - 24, 90);
+      }).catch(() => {});
+      return h("div", { class: "v2-line" + (line.text == null ? " unread" : "") }, crop, text);
+    });
+    const uncertain = region.uncertain ? h("div", { class: "v2-uncertain" },
+      h("span", {}, "Marked uncertain", region.note ? `: ${region.note}` : "", "."),
+      button("It's right now", () => { this.change(book => B.clearUncertainty(book, address)); uncertain.remove(); })) : "";
+    this.editorBox.replaceChildren(
+      h("div", { class: "v2-editor-head" }, h("label", {}, "Type ", select), h("span", { class: "v2-grow" }),
+        h("span", { class: "meta" }, "Enter / ↑ ↓: move between lines · Esc: done")),
+      uncertain,
+      rows.length ? h("div", { class: "v2-lines" }, ...rows) : h("p", { class: "meta" }, "This passage has no lines."));
+    this.editorBox.hidden = false;
+    this.editorBox.querySelector(".v2-line.unread .v2-line-text, .v2-line-text")?.focus({ preventScroll: true });
+  }
+
+  markLine(where, index) {
+    const box = where.region.lines?.[index]?.box;
+    this.svg.querySelector(".line-mark")?.remove();
+    if (!box) return;
+    const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    const [x0, y0, x1, y1] = box;
+    for (const [k, v] of Object.entries({ x: x0 * 1000, y: y0 * 1000, width: (x1 - x0) * 1000, height: (y1 - y0) * 1000 })) rect.setAttribute(k, v);
+    rect.setAttribute("class", "line-mark");
+    this.svg.append(rect);
+  }
+
+  commitLine(host, address, index) {
+    const { text, spans } = readEditable(host);
+    const line = B.regionAt(this.book, address)?.lines?.[index];
+    if (!line || (line.text === text && JSON.stringify(normalizeSpans(line.spans ?? [])) === JSON.stringify(spans))) return;
+    host.closest(".v2-line")?.classList.remove("unread");
+    this.change(book => B.setLine(book, address, index, text, spans), `${address}:${index}`);
+  }
+
+  // Apply an edit to the book and save it. Typing in one line within a second is one step for Undo.
+  change(edit, typing) {
+    let next;
+    try { next = edit(this.book); } catch (error) { this.saved.textContent = error.message; return; }
+    if (next === this.book) return;
+    const grouped = typing && this.lastTyping?.key === typing && Date.now() - this.lastTyping.time < 1000;
+    if (!grouped) { this.undo.push(this.book); if (this.undo.length > 200) this.undo.shift(); }
+    this.lastTyping = typing ? { key: typing, time: Date.now() } : null;
+    this.book = next;
+    this.changed = true;
+    this.persist();
+  }
+
+  persist() {
+    this.saved.textContent = "Saving…";
+    clearTimeout(this.saveTimer);
+    this.saveTimer = setTimeout(() => {
+      const book = this.book;
+      this.session.save(book).then(() => { if (this.book === book) this.saved.textContent = "Saved in this browser"; },
+        error => { this.saved.textContent = `Not saved: ${error.message}`; });
+    }, 300);
+  }
+
+  undoLast() {
+    const previous = this.undo.pop();
+    if (!previous) return;
+    this.book = previous;
+    this.lastTyping = null;
+    this.persist();
+    if (this.editing) { const where = this.place(this.editing); if (where) { this.shown = where; this.buildEditor(where); } }
+    this.renderReader(this.editing ?? this.current);
+    this.changed = false;
+  }
+
+  finishEditing() {
+    if (this.changed) { this.renderReader(this.editing); this.changed = false; }
+    this.svg.querySelector(".line-mark")?.remove();
+  }
+
+  closeEditor() {
+    if (!this.editing) return;
+    const ref = this.editing;
+    this.finishEditing();
+    this.editing = null;
+    this.editorBox.hidden = true;
+    this.editorBox.replaceChildren();
+    app.classList.remove("editing");
+    this.fixButton.textContent = "Fix";
+    const where = this.place(ref);
+    if (where) this.showScan(where);
+  }
+
+  async download() {
+    try {
+      clearTimeout(this.saveTimer);
+      await this.session.save(this.book);
+      const blob = await this.session.export(this.book);
+      const url = URL.createObjectURL(blob), link = h("a", { href: url, download: fileStem(this.book.title) + ".chaya.pdf" });
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30_000);
+    } catch (error) { this.saved.textContent = `Could not save the file: ${error.message}`; }
   }
 
   // ---- The scan pane -------------------------------------------------------------------------------------------------
