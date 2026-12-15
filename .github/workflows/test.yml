@@ -14,3 +14,5 @@ jobs:
         run: |
           node --test $(find v1/test -maxdepth 1 -name '*.test.mjs' ! -name 'page-joins.test.mjs' | sort)
           node --test v1/test/page-joins.test.mjs
+      - name: v3 tests
+        run: node --test v3/test/*.test.mjs

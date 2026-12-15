@@ -22,6 +22,8 @@ It needs no build. Its history was imported from `webapp/` in
 [shreevatsa/scan-test](https://github.com/shreevatsa/scan-test), which keeps the OCR experiments and the format spec.
 
 A reader-first prototype, v2, is at https://chaya.shreevatsa.net/v2/ (see [v2/README.md](v2/README.md)).
+v3, at https://chaya.shreevatsa.net/v3/, is a fresh build of the reader from its written description,
+[docs/reader-spec.md](docs/reader-spec.md) (see [v3/README.md](v3/README.md)).
 
 ## Frozen versions: books keep opening
 
