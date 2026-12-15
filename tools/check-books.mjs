@@ -85,6 +85,14 @@ for (const arg of args) for await (const path of books(arg)) {
     const read = letters(after.text);
     if (onScans > 1000 && read < 0.5 * onScans)
       problems.push(`the reading shows only ${Math.round(100 * read / onScans)}% of the text on the scans (regions in no flow?)`);
+    // Lines on the scans with no transcription yet (a layout-only book reads as nearly empty).
+    let lines = 0, unread = 0;
+    for (const page of book.pages) if (!page.skip) for (const region of page.regions ?? []) {
+      const type = book.types[region.type] ?? {};
+      if (region.ignored || type.ignored || type.figure) continue;
+      for (const line of region.lines ?? []) { lines++; if (line.text == null) unread++; }
+    }
+    if (lines && unread > 0.2 * lines) problems.push(`${unread} of ${lines} lines (${Math.round(100 * unread / lines)}%) have no text yet`);
     const base = baselineOf(book);
     summary += `; compared with ${base.dir ?? "nothing"} (${base.why})`;
     if (!base.dir) problems.push(base.why);
