@@ -10,6 +10,7 @@ import { pageCaption } from "../v1/js/bookchecks.js?v=20261128-note-lines";
 import { browserBooks, openBook, importBook, downloadInput, removeBook, fileStem } from "../v1/js/store.js?v=20261128-note-lines";
 import { lineHtml } from "../v1/js/render.js?v=20261128-note-lines";
 import { cpLength, normalizeSpans } from "../v1/js/inline.js?v=20261128-note-lines";
+import { normal, NOTE_NUMBER } from "../v1/js/note-links.js?v=20261128-note-lines";
 import { bookHtml, bookToc, BOOK_CSS, wireBookView } from "../v1/js/reader.js?v=20261128-note-lines";
 import { baseCss } from "../v1/js/style.js?v=20261128-note-lines";
 
@@ -26,8 +27,9 @@ const TEXT_REFS = ".reader [data-ref]:not(.r-fig)";
 
 // A note marker inside an editable line: kept as an atom, so editing the text around it keeps it.
 function markerNode(marker) {
-  return h("span", { class: "v2-marker", contenteditable: "false", dataset: { sign: marker.marker, to: marker.to ?? "" },
-    title: marker.to ? `Note at ${marker.to}` : "Note marker" });
+  return h("span", { class: "v2-marker" + (marker.to ? "" : " unlinked"), contenteditable: "false",
+    dataset: { sign: marker.marker, to: marker.to ?? "", id: marker.id ?? "" },
+    title: marker.to ? "Note marker: click to change its note" : "Note marker with no note: click to link it" });
 }
 
 // An edited line's text and formatting (as v1's editor reads it).
@@ -40,7 +42,8 @@ function readEditable(host) {
     if (node.nodeType !== Node.ELEMENT_NODE) return;
     const start = cpLength(text);
     if (node.classList.contains("v2-marker")) {
-      spans.push({ kind: "note_marker", start, end: start, marker: node.dataset.sign, ...(node.dataset.to ? { to: node.dataset.to } : {}) });
+      spans.push({ kind: "note_marker", start, end: start, ...(node.dataset.id ? { id: node.dataset.id } : {}), marker: node.dataset.sign,
+        ...(node.dataset.to ? { to: node.dataset.to } : {}) });
       return;
     }
     if (node.tagName === "BR") return;
@@ -187,7 +190,7 @@ class Reader {
       button("Contents", () => this.text.querySelector(".bv-open")?.click()),
       h("strong", { class: "v2-title" }, this.book.title),
       h("span", { class: "v2-grow" }),
-      h("span", { class: "meta v2-hint" }, "J / K: next / previous · E: fix · Z: zoom"),
+      h("span", { class: "meta v2-hint" }, "J / K: next / previous · N: next problem · E: fix · Z: zoom"),
       this.saved = h("span", { class: "meta v2-saved" }, ""),
       button("Save .chaya.pdf", () => this.download(), { title: "Download the book with your fixes" }),
       button("Scan", () => app.classList.toggle("scan-open"), { class: "v2-scan-toggle" }),
@@ -257,6 +260,7 @@ class Reader {
       const start = root.querySelector(`[id="v-${CSS.escape(links.querySelector(".r-vkey").textContent)}"]`);
       if (start) { start.after(links); links.classList.add("v2-vhead"); }
     }
+    this.markProblems(root);
     this.text.replaceChildren(root);
     wireBookView(root, this.text, { signal: job.signal });
     this.figures(root, job.signal);
@@ -292,6 +296,35 @@ class Reader {
     const index = this.book.pages.findIndex((page, i) => (page.id ?? String(i + 1)) === pageId);
     const region = index >= 0 ? this.book.pages[index].regions?.find(item => item.id === id) : null;
     return region ? { index, page: this.book.pages[index], region, pageId } : null;
+  }
+
+  // Passages with unread lines or marked uncertain, so they can be seen (and fixed) while reading. N goes to the next.
+  markProblems(root) {
+    const flags = new Map();
+    this.book.pages.forEach((page, i) => {
+      for (const region of page.regions ?? []) {
+        const unread = (region.lines ?? []).filter(line => line.text == null).length;
+        if (unread || region.uncertain) flags.set(`${page.id ?? String(i + 1)}#${region.id}`, { unread, uncertain: region.uncertain, note: region.note });
+      }
+    });
+    for (const el of root.querySelectorAll(".reader [data-ref], .sidenote [data-ref]")) {
+      const flag = flags.get(el.dataset.ref);
+      if (!flag) continue;
+      if (flag.unread) el.classList.add("v2-unread");
+      if (flag.uncertain) el.classList.add("v2-doubt");
+      el.title = [flag.unread ? `${flag.unread} line${flag.unread === 1 ? "" : "s"} not read yet` : "",
+        flag.uncertain ? `uncertain${flag.note ? `: ${flag.note}` : ""}` : "", "double-click to fix"].filter(Boolean).join(" · ");
+    }
+  }
+
+  nextProblem() {
+    const all = [...this.text.querySelectorAll(".reader .v2-unread, .reader .v2-doubt, .reader .r-mk.none, .sidenote .v2-unread")]
+      .filter(el => el.getClientRects().length);
+    const here = this.text.querySelector(`[data-ref="${CSS.escape(this.current ?? "")}"]`);
+    const next = all.find(el => !here || (here.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) && !here.contains(el)) ?? all[0];
+    if (!next) { this.saved.textContent = "Nothing flagged in this book."; return; }
+    const ref = next.dataset.ref ?? next.closest("[data-ref]")?.dataset.ref;
+    if (ref) this.jumpTo(ref);
   }
 
   // The first passage at or after an element (an anchor before a verse, a unit, a note).
@@ -335,7 +368,8 @@ class Reader {
     const el = [...this.text.querySelectorAll(`[data-ref="${CSS.escape(ref)}"]`)].find(item => item.getClientRects().length);
     if (!el) { this.status.textContent = "That box has no text in the reading (it may be left out)."; this.status.hidden = false; return; }
     this.lockUntil = Date.now() + 1000;
-    el.scrollIntoView({ block: "center", behavior: "smooth" });
+    const far = Math.abs(el.getBoundingClientRect().top - this.text.getBoundingClientRect().top) > this.text.clientHeight * 1.5;
+    el.scrollIntoView({ block: "center", behavior: far ? "instant" : "smooth" });
     this.select(ref, "jump");
     el.classList.add("v2-flash");
     setTimeout(() => el.classList.remove("v2-flash"), 900);
@@ -359,6 +393,7 @@ class Reader {
     if (event.key === "Escape" && this.editing) { event.preventDefault(); this.closeEditor(); return; }
     if (!this.session || event.metaKey || event.ctrlKey || event.altKey || event.target.closest?.("input, textarea, select, [contenteditable]")) return;
     if (event.key === "e") this.openEditor(this.current);
+    else if (event.key === "n") this.nextProblem();
     else if (event.key === "j") this.step(1);
     else if (event.key === "k") this.step(-1);
     else if (event.key === "z") this.toggleZoom();
@@ -413,6 +448,10 @@ class Reader {
         },
         onkeydown: event => {
           if (event.isComposing) return;
+          if ((event.metaKey || event.ctrlKey) && !event.altKey) {
+            const command = { b: "bold", i: "italic", u: "underline", ".": "superscript", ",": "subscript" }[event.key.toLowerCase()];
+            if (command) { event.preventDefault(); this.format(command); return; }
+          }
           const go = delta => { event.preventDefault(); this.editorBox.querySelector(`[data-line="${index + delta}"]`)?.focus(); };
           if (event.key === "Enter" || (event.key === "ArrowDown" && atEdge(text, false))) go(1);
           else if (event.key === "ArrowUp" && atEdge(text, true)) go(-1);
@@ -423,6 +462,10 @@ class Reader {
         const pad = image.height * 0.004;
         cropInto(crop, image.url, image, [box[0] - pad, box[1] - pad, box[2] + pad, box[3] + pad], this.editorBox.clientWidth - 24, 90);
       }).catch(() => {});
+      text.addEventListener("click", event => {
+        const mark = event.target.closest(".v2-marker");
+        if (mark) this.openLinker(mark, where, index);
+      });
       return h("div", { class: "v2-line" + (line.text == null ? " unread" : "") }, crop, text);
     });
     const uncertain = region.uncertain ? h("div", { class: "v2-uncertain" },
@@ -430,11 +473,107 @@ class Reader {
       button("It's right now", () => { this.change(book => B.clearUncertainty(book, address)); uncertain.remove(); })) : "";
     this.editorBox.replaceChildren(
       h("div", { class: "v2-editor-head" }, h("label", {}, "Type ", select), h("span", { class: "v2-grow" }),
-        h("span", { class: "meta" }, "Enter / ↑ ↓: move between lines · Esc: done")),
+        h("span", { class: "meta" }, "Select text to format it · click a marker to link it · Esc: done")),
       uncertain,
       rows.length ? h("div", { class: "v2-lines" }, ...rows) : h("p", { class: "meta" }, "This passage has no lines."));
+    this.editorBox.append(this.toolbar());
     this.editorBox.hidden = false;
     this.editorBox.querySelector(".v2-line.unread .v2-line-text, .v2-line-text")?.focus({ preventScroll: true });
+  }
+
+  // A small toolbar over selected text in a line: formatting, and turning the selection into a note marker.
+  toolbar() {
+    const bar = h("div", { class: "v2-toolbar", hidden: true, role: "toolbar", "aria-label": "Format" });
+    const tool = (label, title, command, cls = "") => h("button", { type: "button", title, class: cls,
+      onmousedown: event => { event.preventDefault(); this.format(command); } }, label);
+    bar.append(tool("B", "Bold (⌘B)", "bold", "b"), tool("I", "Italic (⌘I)", "italic", "i"),
+      tool("x²", "Superscript (⌘.)", "superscript"), tool("x₂", "Subscript (⌘,)", "subscript"),
+      tool("Sᴄ", "Small capitals", "small_caps"), tool("Marker", "Make the selected number a note marker", "marker"),
+      tool("Plain", "Remove formatting", "removeFormat"));
+    const place = () => {
+      const selection = getSelection();
+      const host = selection.rangeCount && selection.anchorNode?.parentElement?.closest?.(".v2-line-text");
+      if (!host || selection.isCollapsed || !this.editorBox.contains(host)) { bar.hidden = true; return; }
+      const rect = selection.getRangeAt(0).getBoundingClientRect(), box = this.editorBox.getBoundingClientRect();
+      bar.hidden = false;
+      bar.style.left = `${Math.max(4, Math.min(box.width - bar.offsetWidth - 4, rect.left - box.left + rect.width / 2 - bar.offsetWidth / 2))}px`;
+      bar.style.top = `${rect.top - box.top + this.editorBox.scrollTop - bar.offsetHeight - 6}px`;
+    };
+    this.editorJob?.abort();
+    this.editorJob = new AbortController();
+    document.addEventListener("selectionchange", place, { signal: this.editorJob.signal });
+    return bar;
+  }
+
+  format(command) {
+    const selection = getSelection();
+    const host = selection.rangeCount && selection.anchorNode?.parentElement?.closest?.(".v2-line-text");
+    if (!host) return;
+    if (["bold", "italic", "underline", "superscript", "subscript", "removeFormat"].includes(command)) {
+      document.execCommand("styleWithCSS", false, false);
+      document.execCommand(command);
+      return;   // execCommand fires the line's input event, which saves it
+    }
+    if (selection.isCollapsed) return;
+    const range = selection.getRangeAt(0);
+    if (command === "small_caps") {
+      const wrap = h("span", { class: "sc" });
+      wrap.append(range.extractContents());
+      range.insertNode(wrap);
+    } else if (command === "marker") {
+      const sign = range.toString().trim();
+      if (!sign || [...sign].length > 4) { this.saved.textContent = "Select just the marker's number or sign."; return; }
+      range.deleteContents();
+      range.insertNode(markerNode({ marker: sign }));
+    }
+    selection.removeAllRanges();
+    host.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+
+  // Link a note marker to its note: the notes on this page and the next, the one with the marker's number first.
+  openLinker(mark, where, index) {
+    this.editorBox.querySelector(".v2-linker")?.remove();
+    const sign = mark.dataset.sign, address = this.addressOf(where);
+    const notes = [];
+    for (const pageIndex of [where.index, where.index + 1]) {
+      const page = this.book.pages[pageIndex];
+      for (const region of page?.regions ?? []) {
+        const flow = this.book.types?.[region.type]?.flow;
+        if (!flow || flow === "main" || region === where.region) continue;
+        const first = region.lines?.find(line => line.text)?.text ?? "";
+        const number = NOTE_NUMBER.exec(first)?.[1];
+        notes.push({ to: `${pageIndex + 1}/${region.id}`, region, pageIndex, first,
+          match: number != null && normal(number) === normal(sign), here: pageIndex === where.index });
+      }
+    }
+    notes.sort((a, b) => (b.match - a.match) || (b.here - a.here));
+    const choose = to => {
+      mark.dataset.to = to ?? "";
+      mark.classList.toggle("unlinked", !to);
+      mark.closest(".v2-line-text").dispatchEvent(new Event("input", { bubbles: true }));
+      panel.remove();
+      this.svg.querySelectorAll(".cand").forEach(el => el.classList.remove("cand"));
+    };
+    const panel = h("div", { class: "v2-linker" },
+      h("div", { class: "v2-linker-head" }, h("strong", {}, `Marker ${sign}`), h("span", { class: "meta" }, mark.dataset.to ? `linked to ${mark.dataset.to}` : "not linked"),
+        h("span", { class: "v2-grow" }),
+        mark.dataset.to ? button("Unlink", () => choose(null)) : "",
+        button("Remove marker", () => {
+          const host = mark.closest(".v2-line-text");
+          mark.replaceWith(document.createTextNode(sign));
+          host.dispatchEvent(new Event("input", { bubbles: true }));
+          panel.remove();
+        }),
+        button("×", () => panel.remove(), { "aria-label": "Close" })),
+      notes.length ? h("div", { class: "v2-linker-list" }, ...notes.map(note => h("button", {
+        type: "button", class: "v2-note-choice" + (note.match ? " match" : "") + (note.to === mark.dataset.to ? " current" : ""),
+        onclick: () => choose(note.to),
+        onmouseenter: () => this.svg.querySelector(`[data-ref$="#${CSS.escape(note.region.id)}"]`)?.classList.add("cand"),
+        onmouseleave: () => this.svg.querySelectorAll(".cand").forEach(el => el.classList.remove("cand")),
+      }, h("span", { class: "meta" }, note.here ? "this page" : "next page"), " ", note.first.slice(0, 90) || h("em", {}, "(no text)"))))
+        : h("p", { class: "meta" }, "No notes on this page or the next. Notes are passages whose type is in a notes flow."));
+    mark.closest(".v2-line").after(panel);
+    void address;
   }
 
   markLine(where, index) {
@@ -500,6 +639,7 @@ class Reader {
     const ref = this.editing;
     this.finishEditing();
     this.editing = null;
+    this.editorJob?.abort();
     this.editorBox.hidden = true;
     this.editorBox.replaceChildren();
     app.classList.remove("editing");

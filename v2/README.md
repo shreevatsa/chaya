@@ -10,5 +10,10 @@ Served at https://chaya.shreevatsa.net/v2/.
   own image from the scan; edit the text (note markers and formatting are kept), change the type, or clear an
   "uncertain" mark. Enter or ↑ ↓ move between lines; Escape or Done goes back to reading. Edits save in the browser
   as you type; Ctrl/⌘-Z (outside a line) undoes; **Save .chaya.pdf** downloads the book.
+- Select text in a line for a toolbar: bold, italic, superscript, subscript, small caps, plain, or **Marker** (turns
+  the selected number or sign into a note marker). ⌘B, ⌘I, ⌘U, ⌘. and ⌘, work too. Click a marker to link it to a note:
+  the notes on its page and the next are listed, the one with the marker's number first; or unlink or remove it.
+- The reading marks what needs fixing: lines not read yet (wavy underline), passages marked uncertain (dotted), and
+  note markers with no note (red). N goes to the next one.
 - It reuses v1's book model, reader and browser storage (`../v1/js/`), so books opened or edited
   in v1 show up here, and **Edit in v1** opens the same copy there.

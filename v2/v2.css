@@ -92,3 +92,27 @@ a { color: var(--blue); }
 
 /* A verse's key (N015 · translation · notes) heads its group: a small label with a hairline above. */
 .v2-app .r-vlinks.v2-vhead { margin: 1.6em 0 .2em; padding-top: .35em; border-top: 1px solid #ece8dc; }
+
+/* Formatting toolbar and the marker linker */
+.v2-editor { position: relative; }
+.v2-toolbar { position: absolute; z-index: 5; display: flex; gap: 2px; padding: 3px; background: #2b2a27; border-radius: 6px; box-shadow: 0 3px 10px #0004; }
+.v2-toolbar button { border: 0; background: transparent; color: #fff; padding: 3px 8px; font-size: 13px; }
+.v2-toolbar button:hover { background: #ffffff26; }
+.v2-toolbar .b { font-weight: 700; } .v2-toolbar .i { font-style: italic; }
+.v2-line-text .sc { font-variant: small-caps; }
+.v2-marker { cursor: pointer; border-radius: 3px; padding: 0 1px; }
+.v2-marker:hover { background: #dbe7f5; }
+.v2-marker.unlinked::before { color: #b3261e; }
+.v2-linker { margin: -4px 0 4px; padding: 8px; border: 1px solid #c9d6e4; border-radius: 6px; background: #f5f8fc; font-size: 13px; }
+.v2-linker-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.v2-linker-list { display: grid; gap: 3px; }
+.v2-note-choice { text-align: left; font-size: 14px; padding: 4px 8px; background: #fff; }
+.v2-note-choice.match { border-color: #6f91ae; }
+.v2-note-choice.current { background: #eaf1f8; font-weight: 600; }
+.v2-page .box.cand { fill: #3b82f6; fill-opacity: .18; stroke: #2563eb; stroke-opacity: 1; stroke-width: 2; }
+
+/* Problems shown in the reading */
+.v2-app .v2-unread { text-decoration: underline wavy #d9a441 1px; text-underline-offset: 4px; }
+.v2-app .v2-unread:empty::after { content: "[not read yet]"; color: #b07a2a; font: italic 13px system-ui, sans-serif; }
+.v2-app .v2-doubt { text-decoration: underline dotted #c77700 2px; text-underline-offset: 4px; }
+.v2-app .r-mk.none { color: #b3261e; }
