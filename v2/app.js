@@ -243,6 +243,12 @@ class Reader {
     const root = h("div", { class: "bookview" });
     root.innerHTML = `${bookToc(view)}<article class="reader plain${printed ? " printed" : ""}">${bookHtml(view, { plain: true, printed })}</article>`;
     if (printed) root.querySelector("article").style.cssText = baseCss(view.sheet);
+    // A verse's key and its links (translation, notes) stand at the start of the verse, with its lead-in, not after
+    // its commentary, where they read as belonging to what follows.
+    for (const links of root.querySelectorAll(".r-vlinks:has(.r-vkey)")) {
+      const start = root.querySelector(`[id="v-${CSS.escape(links.querySelector(".r-vkey").textContent)}"]`);
+      if (start) { start.after(links); links.classList.add("v2-vhead"); }
+    }
     this.text.replaceChildren(root);
     wireBookView(root, this.text, { signal: job.signal });
     this.figures(root, job.signal);
